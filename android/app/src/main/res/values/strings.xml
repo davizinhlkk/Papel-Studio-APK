@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PAPEL STUDIO</string>
+    <string name="title_activity_main">PAPEL STUDIO</string>
+    <string name="package_name">com.papelstudio.editor</string>
+    <string name="custom_url_scheme">com.papelstudio.editor</string>
+</resources>
