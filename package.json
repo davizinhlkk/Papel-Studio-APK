@@ -1,0 +1,27 @@
+{
+  "name": "papel-studio",
+  "version": "1.0.0",
+  "description": "PAPEL STUDIO - Editor gráfico de documentos e folhas imprimíveis para Android e Web",
+  "main": "www/index.html",
+  "scripts": {
+    "postinstall": "node scripts/bundle-vendor.js",
+    "bundle:vendor": "node scripts/bundle-vendor.js",
+    "cap:init": "npx cap add android",
+    "cap:sync": "node scripts/bundle-vendor.js && npx cap sync android",
+    "cap:open": "npx cap open android",
+    "serve": "npx http-server www -p 8080 -c-1"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/filesystem": "^6.0.1",
+    "@capacitor/share": "^6.0.1",
+    "fabric": "^5.3.0",
+    "jspdf": "^2.5.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  },
+  "author": "PAPEL STUDIO",
+  "license": "MIT"
+}
