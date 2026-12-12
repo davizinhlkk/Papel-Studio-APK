@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>PAPEL STUDIO — Editor Gráfico &amp; Impressão</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script src="./vendor/loader.js"></script>
+</head>
+<body>
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- =========================================================
+       1. TELA INICIAL (HOME)
+       ========================================================= -->
+  <section id="homeView" class="app-view active">
+    <header class="home-header">
+      <div class="brand-lockup">
+        <img src="./assets/icon.svg" alt="Logo PAPEL STUDIO" class="brand-logo" />
+        <div>
+          <h1 class="brand-name">PAPEL STUDIO</h1>
+          <p class="brand-tagline">Editor de Documentos &amp; Impressão Profissional</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" data-action="open-settings" title="Configurações" aria-label="Configurações">
+        ⚙️
+      </button>
+    </header>
+
+    <main class="home-content">
+      <div class="hero-actions-grid">
+        <button type="button" class="hero-card primary" data-action="open-new-sheet">
+          <span class="hero-icon">📄</span>
+          <div>
+            <strong>Criar nova folha</strong>
+            <span>A4, A3, A5, Carta, Ofício ou Personalizado</span>
+          </div>
+        </button>
+
+        <button type="button" class="hero-card" data-action="open-templates">
+          <span class="hero-icon">🎨</span>
+          <div>
+            <strong>Modelos prontos</strong>
+            <span>Atividades, cartazes, convites, fichas e mais</span>
+          </div>
+        </button>
+
+        <button type="button" class="hero-card" data-action="open-projects">
+          <span class="hero-icon">📁</span>
+          <div>
+            <strong>Meus projetos</strong>
+            <span>Continuar edição salva offline no dispositivo</span>
+          </div>
+        </button>
+
+        <button type="button" class="hero-card" data-action="open-scanner">
+          <span class="hero-icon">📷</span>
+          <div>
+            <strong>Digitalizar documento</strong>
+            <span>Scanner com recorte de perspectiva e PDF</span>
+          </div>
+        </button>
+      </div>
+
+      <section class="home-section">
+        <div class="section-header">
+          <h2>Documentos recentes</h2>
+          <button type="button" class="link-btn" data-action="open-projects">Ver todos</button>
+        </div>
+        <div id="homeRecentList" class="projects-grid"></div>
+      </section>
+    </main>
+  </section>
+
+  <!-- =========================================================
+       2. MEUS PROJETOS
+       ========================================================= -->
+  <section id="projectsView" class="app-view">
+    <header class="sub-header">
+      <button type="button" class="btn btn-ghost" data-action="go-home">← Início</button>
+      <h2>Meus Projetos</h2>
+      <button type="button" class="btn btn-primary btn-sm" data-action="open-new-sheet">+ Nova Folha</button>
+    </header>
+    <div class="sub-toolbar">
+      <input type="search" id="projectsSearchInput" class="input-field" placeholder="Buscar projeto pelo nome..." />
+    </div>
+    <main class="sub-content">
+      <div id="allProjectsGrid" class="projects-grid"></div>
+    </main>
+  </section>
+
+  <!-- =========================================================
+       3. GALERIA DE MODELOS PRONTOS
+       ========================================================= -->
+  <section id="templatesView" class="app-view">
+    <header class="sub-header">
+      <button type="button" class="btn btn-ghost" data-action="go-home">← Início</button>
+      <h2>Modelos Prontos Editáveis</h2>
+      <button type="button" class="btn btn-primary btn-sm" data-action="open-new-sheet">Em Branco</button>
+    </header>
+    <div id="templateCategoriesBar" class="chips-bar"></div>
+    <main class="sub-content">
+      <div id="templatesGrid" class="templates-grid"></div>
+    </main>
+  </section>
+
+  <!-- =========================================================
+       4. EDITOR GRÁFICO PRINCIPAL
+       ========================================================= -->
+  <section id="editorView" class="app-view editor-layout">
+    <!-- Barra Superior -->
+    <header class="editor-topbar">
+      <div class="topbar-left">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="go-home" title="Voltar ao Início">←</button>
+        <div class="doc-title-box">
+          <input type="text" id="editorProjectTitle" class="title-input" value="Documento sem título" aria-label="Nome do projeto" />
+          <div class="doc-subtitle-row">
+            <span id="editorFormatLabel" class="muted-xs">A4 (210×297 mm)</span>
+            <span id="saveStatusBadge" class="status-badge saved">Salvo offline</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" id="btnUndo" class="btn btn-ghost btn-icon" title="Desfazer" disabled>↩️</button>
+        <button type="button" id="btnRedo" class="btn btn-ghost btn-icon" title="Refazer" disabled>↪️</button>
+        <button type="button" id="btnSaveNow" class="btn btn-ghost btn-icon" title="Salvar agora">💾</button>
+        <button type="button" id="btnDirectPrint" class="btn btn-ghost btn-icon" title="Imprimir">🖨️</button>
+        <button type="button" id="btnOpenExportModal" class="btn btn-primary btn-sm">PDF</button>
+      </div>
+    </header>
+
+    <!-- Barra de Controle de Zoom & Páginas -->
+    <div class="editor-subbar">
+      <div class="page-controls">
+        <button type="button" id="btnPrevPage" class="btn-mini" title="Página Anterior">◀</button>
+        <span id="pageIndicatorText" class="page-indicator">Página 1 de 1</span>
+        <button type="button" id="btnNextPage" class="btn-mini" title="Próxima Página">▶</button>
+        <button type="button" id="btnAddPage" class="btn-mini primary" title="Adicionar Página">+ Pág</button>
+        <button type="button" id="btnDuplicatePage" class="btn-mini" title="Duplicar Página">⧉</button>
+        <button type="button" id="btnDeletePage" class="btn-mini danger" title="Excluir Página">🗑</button>
+      </div>
+
+      <div class="zoom-controls">
+        <button type="button" id="btnTogglePanMode" class="btn-mini" title="Alternar Modo Navegar (Mover Folha sem tocar objetos)">✋ Navegar</button>
+        <button type="button" id="btnZoomOut" class="btn-mini" title="Diminuir Zoom">−</button>
+        <span id="zoomLevelBadge" class="zoom-badge">100%</span>
+        <button type="button" id="btnZoomIn" class="btn-mini" title="Aumentar Zoom">+</button>
+        <button type="button" id="btnZoomFit" class="btn-mini" title="Ajustar Folha na Tela">⤢</button>
+      </div>
+    </div>
+
+    <!-- Área Central da Folha -->
+    <main id="canvasWorkspace" class="canvas-workspace">
+      <canvas id="mainFabricCanvas"></canvas>
+    </main>
+
+    <!-- Inspetor Contextual (aparece ao selecionar um elemento) -->
+    <div id="contextInspector" class="context-inspector">
+      <!-- Grupo Texto -->
+      <div id="inspectorTextGroup" class="inspector-row" style="display: none;">
+        <select id="propFontFamily" class="input-xs" aria-label="Fonte"></select>
+        <input type="number" id="propFontSize" class="input-xs num-xs" min="6" max="300" value="24" title="Tamanho da fonte" />
+        <input type="color" id="propTextColor" class="color-xs" value="#0f172a" title="Cor do texto" />
+        <button type="button" id="btnTextBold" class="btn-tool-xs" title="Negrito"><strong>B</strong></button>
+        <button type="button" id="btnTextItalic" class="btn-tool-xs" title="Itálico"><em>I</em></button>
+        <button type="button" id="btnTextUnderline" class="btn-tool-xs" title="Sublinhado"><u>U</u></button>
+        <button type="button" class="btn-tool-xs" data-text-align="left" title="Alinhar à esquerda">⬅</button>
+        <button type="button" class="btn-tool-xs" data-text-align="center" title="Centralizar">↔</button>
+        <button type="button" class="btn-tool-xs" data-text-align="right" title="Alinhar à direita">➡</button>
+        <label class="range-xs" title="Espaçamento entre letras">
+          <span>Esp.</span>
+          <input type="range" id="propCharSpacing" min="-100" max="600" step="10" value="0" />
+        </label>
+        <label class="range-xs" title="Altura da linha">
+          <span>Linha</span>
+          <input type="range" id="propLineHeight" min="0.8" max="2.5" step="0.1" value="1.2" />
+        </label>
+      </div>
+
+      <!-- Grupo Formas -->
+      <div id="inspectorShapeGroup" class="inspector-row" style="display: none;">
+        <label class="color-label">Preench. <input type="color" id="propShapeFill" class="color-xs" value="#2563eb" /></label>
+        <button type="button" id="btnShapeNoFill" class="btn-tool-xs" title="Sem preenchimento">Sem Cor</button>
+        <label class="color-label">Borda <input type="color" id="propShapeStroke" class="color-xs" value="#0f172a" /></label>
+        <label class="range-xs">
+          <span>Espessura</span>
+          <input type="number" id="propStrokeWidth" class="input-xs num-xs" min="0" max="40" value="2" />
+        </label>
+      </div>
+
+      <!-- Grupo Imagem -->
+      <div id="inspectorImageGroup" class="inspector-row" style="display: none;">
+        <button type="button" id="btnOpenCropModal" class="btn-tool-xs">✂️ Recortar Imagem</button>
+      </div>
+
+      <!-- Grupo Comum (Camadas, Bloqueio, Agrupamento, Duplicar, Excluir) -->
+      <div id="inspectorCommonGroup" class="inspector-row" style="display: none;">
+        <label class="range-xs" title="Transparência">
+          <span>Opac.</span>
+          <input type="range" id="propOpacity" min="10" max="100" value="100" />
+        </label>
+        <button type="button" id="btnBringFront" class="btn-tool-xs" title="Trazer para frente">⬆ Frente</button>
+        <button type="button" id="btnSendBack" class="btn-tool-xs" title="Enviar para trás">⬇ Trás</button>
+        <button type="button" id="btnDuplicateEl" class="btn-tool-xs" title="Duplicar">⧉ Duplicar</button>
+        <button type="button" id="btnCopyEl" class="btn-tool-xs" title="Copiar">📋 Copiar</button>
+        <button type="button" id="btnPasteEl" class="btn-tool-xs" title="Colar">📌 Colar</button>
+        <button type="button" id="btnGroupEl" class="btn-tool-xs" title="Agrupar / Desagrupar">⊞ Agrupar</button>
+        <button type="button" id="btnLockEl" class="btn-tool-xs" title="Bloquear / Desbloquear">🔒 Bloquear</button>
+        <button type="button" id="btnDeleteEl" class="btn-tool-xs danger" title="Excluir">🗑 Excluir</button>
+      </div>
+    </div>
+
+    <!-- Barra Inferior de Ferramentas Principais -->
+    <nav class="editor-bottombar" aria-label="Ferramentas do editor">
+      <button type="button" id="toolAddText" class="dock-btn">
+        <span class="dock-icon">T</span>
+        <span>Texto</span>
+      </button>
+      <button type="button" id="toolAddImage" class="dock-btn">
+        <span class="dock-icon">🖼️</span>
+        <span>Imagem</span>
+      </button>
+      <button type="button" id="toolAddShape" class="dock-btn">
+        <span class="dock-icon"> Shapes</span>
+        <span>Formas</span>
+      </button>
+      <button type="button" id="toolPhotoCollage" class="dock-btn">
+        <span class="dock-icon">⊞</span>
+        <span>Montagem</span>
+      </button>
+      <button type="button" id="toolDocScanner" class="dock-btn">
+        <span class="dock-icon">📷</span>
+        <span>Scanner</span>
+      </button>
+      <button type="button" id="toolLayersPanel" class="dock-btn">
+        <span class="dock-icon">📚</span>
+        <span>Camadas</span>
+      </button>
+      <input type="file" id="editorImageFileInput" accept="image/jpeg,image/jpg,image/png,image/webp" multiple hidden />
+    </nav>
+  </section>
+
+  <!-- =========================================================
+       MODAIS DA APLICAÇÃO
+       ========================================================= -->
+
+  <!-- Modal: Criar Nova Folha -->
+  <div id="newSheetModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Criar Nova Folha</h3>
+        <button type="button" class="btn-close" data-close-modal="newSheetModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="form-group">
+          <span>Nome do Documento</span>
+          <input type="text" id="newSheetTitleInput" class="input-field" placeholder="Ex: Prova de História, Cartaz..." />
+        </label>
+
+        <div class="form-group">
+          <span>Formato do Papel</span>
+          <div class="format-grid">
+            <button type="button" class="select-tile active" data-paper-format="A4"><strong>A4</strong><small>210×297 mm</small></button>
+            <button type="button" class="select-tile" data-paper-format="A3"><strong>A3</strong><small>297×420 mm</small></button>
+            <button type="button" class="select-tile" data-paper-format="A5"><strong>A5</strong><small>148×210 mm</small></button>
+            <button type="button" class="select-tile" data-paper-format="CARTA"><strong>Carta</strong><small>215,9×279,4 mm</small></button>
+            <button type="button" class="select-tile" data-paper-format="OFICIO"><strong>Ofício</strong><small>215,9×355,6 mm</small></button>
+            <button type="button" class="select-tile" data-paper-format="CUSTOM"><strong>Personalizado</strong><small>Definir mm</small></button>
+          </div>
+        </div>
+
+        <div id="customDimensionsRow" class="two-col-grid" style="display: none;">
+          <label class="form-group">
+            <span>Largura (mm)</span>
+            <input type="number" id="customWidthMm" class="input-field" value="210" min="20" max="2000" />
+          </label>
+          <label class="form-group">
+            <span>Altura (mm)</span>
+            <input type="number" id="customHeightMm" class="input-field" value="297" min="20" max="2000" />
+          </label>
+        </div>
+
+        <div class="form-group">
+          <span>Orientação</span>
+          <div class="two-col-grid">
+            <button type="button" class="select-tile active" data-paper-orient="portrait">📄 Retrato (Vertical)</button>
+            <button type="button" class="select-tile" data-paper-orient="landscape">🖼️ Paisagem (Horizontal)</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span>Margens Personalizadas (mm)</span>
+          <select id="newSheetMarginPreset" class="input-field mb-sm">
+            <option value="normal" selected>Normal (10 mm)</option>
+            <option value="narrow">Estreita (5 mm)</option>
+            <option value="wide">Ampla (20 mm)</option>
+            <option value="none">Sem margem (0 mm)</option>
+          </select>
+          <div class="four-col-grid">
+            <label><span>Sup.</span><input type="number" id="marginTopInput" class="input-field" value="10" min="0" max="100" /></label>
+            <label><span>Dir.</span><input type="number" id="marginRightInput" class="input-field" value="10" min="0" max="100" /></label>
+            <label><span>Inf.</span><input type="number" id="marginBottomInput" class="input-field" value="10" min="0" max="100" /></label>
+            <label><span>Esq.</span><input type="number" id="marginLeftInput" class="input-field" value="10" min="0" max="100" /></label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span>Cor de Fundo da Folha</span>
+          <div class="paper-color-row">
+            <div id="paperColorSwatches" class="swatches-list"></div>
+            <input type="color" id="customPaperColorInput" value="#ffffff" title="Cor personalizada" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="newSheetModal">Cancelar</button>
+        <button type="button" id="btnCreateSheetConfirm" class="btn btn-primary">Abrir no Editor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Inserir Formas -->
+  <div id="shapesModal" class="modal-backdrop">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Adicionar Forma</h3>
+        <button type="button" class="btn-close" data-close-modal="shapesModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="shapes-grid">
+          <button type="button" class="shape-tile" data-add-shape="square">⬛ Quadrado</button>
+          <button type="button" class="shape-tile" data-add-shape="rect">▬ Retângulo</button>
+          <button type="button" class="shape-tile" data-add-shape="circle">⚫ Círculo</button>
+          <button type="button" class="shape-tile" data-add-shape="triangle">▲ Triângulo</button>
+          <button type="button" class="shape-tile" data-add-shape="line">➖ Linha</button>
+          <button type="button" class="shape-tile" data-add-shape="arrow">➔ Seta</button>
+          <button type="button" class="shape-tile" data-add-shape="border">⬜ Borda da Folha</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Recorte de Imagem -->
+  <div id="cropModal" class="modal-backdrop">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Recortar Imagem Selecionada</h3>
+        <button type="button" class="btn-close" data-close-modal="cropModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-text">Ajuste as margens de corte percentual da imagem:</p>
+        <label class="form-group"><span>Corte Superior (%)</span><input type="range" id="cropTopRange" min="0" max="45" value="0" /></label>
+        <label class="form-group"><span>Corte Inferior (%)</span><input type="range" id="cropBottomRange" min="0" max="45" value="0" /></label>
+        <label class="form-group"><span>Corte Esquerdo (%)</span><input type="range" id="cropLeftRange" min="0" max="45" value="0" /></label>
+        <label class="form-group"><span>Corte Direito (%)</span><input type="range" id="cropRightRange" min="0" max="45" value="0" /></label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="cropModal">Cancelar</button>
+        <button type="button" id="btnApplyCrop" class="btn btn-primary">Aplicar Recorte</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Montagem de Fotografias -->
+  <div id="collageModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Montagem de Fotografias</h3>
+        <button type="button" class="btn-close" data-close-modal="collageModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="form-group">
+          <span>Layout da Grade</span>
+          <select id="collageLayoutSelect" class="input-field">
+            <option value="1">1 imagem por folha</option>
+            <option value="2">2 imagens por folha (1×2)</option>
+            <option value="4" selected>4 imagens por folha (2×2)</option>
+            <option value="6">6 imagens por folha (3×2)</option>
+            <option value="9">9 imagens por folha (3×3)</option>
+            <option value="custom">Grade personalizada</option>
+          </select>
+        </label>
+
+        <div id="collageCustomGridRow" class="two-col-grid" style="display: none;">
+          <label class="form-group"><span>Linhas</span><input type="number" id="collageRowsInput" class="input-field" value="2" min="1" max="8" /></label>
+          <label class="form-group"><span>Colunas</span><input type="number" id="collageColsInput" class="input-field" value="2" min="1" max="8" /></label>
+        </div>
+
+        <label class="form-group">
+          <span>Selecionar Fotografias (JPG, PNG, WebP)</span>
+          <input type="file" id="collageFilesInput" class="input-field" accept="image/jpeg,image/jpg,image/png,image/webp" multiple />
+        </label>
+
+        <div class="two-col-grid">
+          <label class="form-group"><span>Margem Externa (mm)</span><input type="number" id="collageMarginMm" class="input-field" value="10" min="0" max="50" /></label>
+          <label class="form-group"><span>Espaçamento (mm)</span><input type="number" id="collageGapMm" class="input-field" value="4" min="0" max="30" /></label>
+        </div>
+
+        <div class="three-col-grid">
+          <label class="form-group"><span>Borda (px)</span><input type="number" id="collageBorderWidth" class="input-field" value="2" min="0" max="20" /></label>
+          <label class="form-group"><span>Cor da Borda</span><input type="color" id="collageBorderColor" class="input-field" value="#cbd5e1" /></label>
+          <label class="form-group">
+            <span>Proporção</span>
+            <select id="collageFitMode" class="input-field">
+              <option value="cover" selected>Preencher (Cover)</option>
+              <option value="contain">Inteira (Contain)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="collageModal">Cancelar</button>
+        <button type="button" id="btnApplyCollage" class="btn btn-primary">Criar Montagem na Folha</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Digitalização de Documentos (Scanner) -->
+  <div id="scannerModal" class="modal-backdrop">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Scanner de Documentos</h3>
+        <button type="button" class="btn-close" data-close-modal="scannerModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="form-group">
+          <span>Capturar Foto ou Importar da Galeria</span>
+          <input type="file" id="scannerFileInput" class="input-field" accept="image/*" capture="environment" />
+        </label>
+
+        <div id="scannerWorkspaceArea" style="display: none;">
+          <p class="muted-text mb-sm">Arraste os 4 pontos azuis para alinhar as bordas do documento:</p>
+          <div class="scanner-dual-view">
+            <div class="scanner-box">
+              <span class="box-label">1. Ajuste de Perspectiva</span>
+              <canvas id="scannerInteractiveCanvas"></canvas>
+              <button type="button" id="btnScanReprocess" class="btn btn-ghost btn-xs mt-xs">Recalcular Perspectiva</button>
+            </div>
+            <div class="scanner-box">
+              <span class="box-label">2. Resultado Digitalizado</span>
+              <img id="scannerResultImg" alt="Documento digitalizado" />
+            </div>
+          </div>
+
+          <div class="filter-bar mt-sm">
+            <button type="button" class="chip active" data-scan-filter="magic">✨ Cor Mágica</button>
+            <button type="button" class="chip" data-scan-filter="bw">⬛ Preto &amp; Branco</button>
+            <button type="button" class="chip" data-scan-filter="grayscale">🌫️ Tons de Cinza</button>
+            <button type="button" class="chip" data-scan-filter="original">🖼️ Original</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="scannerModal">Fechar</button>
+        <button type="button" id="btnScanInsertSheet" class="btn btn-secondary">Inserir na Folha</button>
+        <button type="button" id="btnScanExportPdf" class="btn btn-primary">Converter para PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Painel de Camadas -->
+  <div id="layersModal" class="modal-backdrop">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Camadas da Página</h3>
+        <button type="button" class="btn-close" data-close-modal="layersModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="layersListContainer" class="layers-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Exportação & Visualização PDF -->
+  <div id="pdfExportModal" class="modal-backdrop">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Visualizar &amp; Exportar PDF</h3>
+        <button type="button" class="btn-close" data-close-modal="pdfExportModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="export-controls-bar">
+          <label class="form-group inline-group">
+            <span>Qualidade de Exportação:</span>
+            <select id="pdfQualitySelect" class="input-field">
+              <option value="draft">Rascunho Rápido (150 DPI)</option>
+              <option value="standard">Padrão Escritório (220 DPI)</option>
+              <option value="high" selected>Alta Impressão (300 DPI)</option>
+            </select>
+          </label>
+        </div>
+        <p id="pdfPreviewMeta" class="meta-banner">Preparando visualização...</p>
+        <div id="pdfPreviewPagesContainer" class="pdf-preview-gallery"></div>
+      </div>
+      <div class="modal-footer wrap-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="pdfExportModal">Voltar</button>
+        <button type="button" id="btnModalPrint" class="btn btn-secondary">🖨️ Imprimir</button>
+        <button type="button" id="btnPdfShare" class="btn btn-secondary">📤 Compartilhar</button>
+        <button type="button" id="btnPdfSaveDevice" class="btn btn-primary">💾 Salvar no Dispositivo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Configurações -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Configurações</h3>
+        <button type="button" class="btn-close" data-close-modal="settingsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="form-group">
+          <span>Tema da Interface</span>
+          <select id="settingTheme" class="input-field">
+            <option value="light">Claro (Estúdio Diurno)</option>
+            <option value="dark">Escuro (Noturno)</option>
+          </select>
+        </label>
+        <label class="switch-row">
+          <span>Salvamento automático local</span>
+          <input type="checkbox" id="settingAutoSave" checked />
+        </label>
+        <label class="switch-row">
+          <span>Exibir guias de margem na folha</span>
+          <input type="checkbox" id="settingMarginGuides" checked />
+        </label>
+        <label class="switch-row">
+          <span>Alinhamento magnético ao centro</span>
+          <input type="checkbox" id="settingSnapCenter" checked />
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnSaveSettings" class="btn btn-primary btn-block">Salvar Preferências</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Módulos Independentes da Aplicação -->
+  <script src="./js/config.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/editor.js"></script>
+  <script src="./js/images.js"></script>
+  <script src="./js/collage.js"></script>
+  <script src="./js/scanner.js"></script>
+  <script src="./js/templates.js"></script>
+  <script src="./js/pdf-export.js"></script>
+  <script src="./js/print.js"></script>
+  <script src="./js/projects.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
