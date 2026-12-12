@@ -1,0 +1,79 @@
+name: Build Android APK (debug)
+
+on:
+  push:
+    branches: [chore/android-ci]
+  pull_request:
+    branches: [chore/android-ci]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies (npm ci)
+        run: npm ci
+
+      - name: Bundle vendor offline (Fabric.js + jsPDF)
+        run: npm run bundle:vendor
+
+      - name: Check JS syntax
+        run: |
+          for f in www/js/*.js scripts/*.js www/vendor/loader.js; do
+            node --check "$f"
+          done
+
+      # Os arquivos binários da plataforma Android (ícones PNG e
+      # gradle-wrapper.jar) não são versionados neste envio inicial.
+      # Se estiverem ausentes, a plataforma é regenerada a partir do
+      # template do Capacitor 6.1.2 (mesma versão do package-lock.json)
+      # e sincronizada em seguida. Com a plataforma completa no repo,
+      # este passo não recria nada.
+      - name: Restore Android platform binaries if missing
+        run: |
+          if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || [ ! -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png ]; then
+            echo "Android binary assets missing, regenerating platform from Capacitor template"
+            rm -rf android
+            npx cap add android
+          else
+            echo "Android platform present, keeping committed native files"
+          fi
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Build debug APK with Gradle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: papel-studio-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
