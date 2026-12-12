@@ -1,0 +1,20 @@
+{
+	"appId": "com.papelstudio.editor",
+	"appName": "PAPEL STUDIO",
+	"webDir": "www",
+	"bundledWebRuntime": false,
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"allowMixedContent": false,
+		"captureInput": true,
+		"webContentsDebuggingEnabled": false
+	},
+	"plugins": {
+		"Filesystem": {
+			"readExternalStorage": true,
+			"writeExternalStorage": true
+		}
+	}
+}
